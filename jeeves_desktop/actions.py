@@ -20,8 +20,24 @@ def _run(cmd):
     if shutil.which(cmd[0]) is None and os_name()=="linux": return f"{cmd[0]} not found"
     subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); return "Done"
 
+def normalize(t:str)->str:
+    """Hinglish -> English command (original mapping)."""
+    t=re.sub(r"\b(kholo|khol do|kholna)\b","open",t)
+    t=re.sub(r"\b(search karo|dhundo|dhoondo)\b","search",t)
+    t=t.replace("samay kya hai","time").replace("time kya hai","time").replace("kitne baje","time")
+    t=t.replace("battery kitni hai","battery").replace("battery kitni","battery")
+    t=t.replace("awaaz badhao","volume up").replace("awaz badhao","volume up")
+    t=t.replace("awaaz kam karo","volume down").replace("awaz kam karo","volume down")
+    t=t.replace("screenshot lo","screenshot").replace("screenshot le lo","screenshot")
+    # Hindi word order: "youtube open" -> "open youtube"
+    m=re.match(r"(\w+) open$",t)
+    if m and m.group(1) in APPS: t=f"open {m.group(1)}"
+    m=re.match(r"(.+) search$",t)
+    if m: t=f"search {m.group(1)}"
+    return t
+
 def handle(text:str)->str:
-    t=text.strip().lower()
+    t=normalize(text.strip().lower())
     if not t: return "Say a command, e.g. 'open youtube' or 'search linux tips'."
     if BLOCKED.search(t): return "Blocked for safety. I don't do destructive, password, payment or shutdown actions."
     if t in ("time","what time is it","what is the time"): return datetime.now().strftime("It is %I:%M %p, %A %d %B %Y")
@@ -47,5 +63,13 @@ def handle(text:str)->str:
         return "Use system volume keys on this OS (MVP)"
     if "list files" in t or "my files" in t:
         names=[p.name for p in list(Path.home().iterdir())[:20]]; return "Home: "+", ".join(names)
-    if t in ("help","commands"): return "Try: open youtube/github/files/terminal/calculator/settings, search <topic>, time, battery, volume up/down, list files"
+    if t=="screenshot":
+        folder=Path.home()/"Pictures"/"Jeeves"; folder.mkdir(parents=True,exist_ok=True)
+        out=folder/(datetime.now().strftime("jeeves-%Y%m%d-%H%M%S")+".png")
+        for cmd in (["gnome-screenshot","-f",str(out)],["grim",str(out)],["scrot",str(out)]):
+            if shutil.which(cmd[0]):
+                r=subprocess.run(cmd,capture_output=True,timeout=15)
+                if r.returncode==0 and out.exists(): return f"Screenshot saved: {out}"
+        return "Screenshot tool not available on this desktop"
+    if t in ("help","commands","madad"): return "Try: open youtube / youtube kholo, search <topic>, time / kitne baje, battery, volume up/down, screenshot lo, list files"
     return "I didn't understand safely. Say 'help'."
