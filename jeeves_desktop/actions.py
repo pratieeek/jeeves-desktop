@@ -73,3 +73,70 @@ def handle(text:str)->str:
         return "Screenshot tool not available on this desktop"
     if t in ("help","commands","madad"): return "Try: open youtube / youtube kholo, search <topic>, time / kitne baje, battery, volume up/down, screenshot lo, list files"
     return "I didn't understand safely. Say 'help'."
+
+# --- v1.0 additions (original): more apps, media, notes, system ---
+APPS.update({
+ "code": {"linux":["code"],"windows":["cmd","/c","start","","code"]},
+ "vscode": {"linux":["code"],"windows":["cmd","/c","start","","code"]},
+ "spotify": {"linux":["flatpak","run","com.spotify.Client"],"windows":["cmd","/c","start","","spotify:"]},
+ "chrome": {"linux":["xdg-open","https://example.com"],"windows":["cmd","/c","start","","https://example.com"]},
+ "brave": {"linux":["brave-origin"],"windows":["cmd","/c","start","","brave"]},
+ "whatsapp": {"linux":["xdg-open","https://web.whatsapp.com"],"windows":["cmd","/c","start","","https://web.whatsapp.com"]},
+ "gmail": {"linux":["xdg-open","https://mail.google.com"],"windows":["cmd","/c","start","","https://mail.google.com"]},
+ "maps": {"linux":["xdg-open","https://maps.google.com"],"windows":["cmd","/c","start","","https://maps.google.com"]},
+ "news": {"linux":["xdg-open","https://news.google.com"],"windows":["cmd","/c","start","","https://news.google.com"]},
+ "music": {"linux":["xdg-open","https://music.youtube.com"],"windows":["cmd","/c","start","","https://music.youtube.com"]},
+ "notepad": {"linux":["gnome-text-editor"],"windows":["notepad"]},
+ "notes": {"linux":["gnome-text-editor"],"windows":["notepad"]},
+})
+_orig_handle = handle
+def handle(text:str)->str:
+    t = normalize(text.strip().lower())
+    if BLOCKED.search(t): return _orig_handle(text)
+    # notes: "note buy milk" / "likho buy milk"
+    m = re.match(r"(?:note|likho|yaad rakho)[: ]+(.+)", t)
+    if m:
+        folder = Path.home()/"Documents"/"Jeeves"; folder.mkdir(parents=True, exist_ok=True)
+        f = folder/"notes.txt"
+        with f.open("a") as fh: fh.write(f"{datetime.now():%Y-%m-%d %H:%M}  {m.group(1)}\n")
+        return f"Note saved: {m.group(1)}"
+    if t in ("show notes","notes dikhao","my notes"):
+        f = Path.home()/"Documents"/"Jeeves"/"notes.txt"
+        return f.read_text()[-500:] if f.exists() else "No notes yet. Say: note <text>"
+    # media controls via playerctl (Linux)
+    media = {"pause":"play-pause","play":"play-pause","resume":"play-pause","next song":"next","next":"next","agla gana":"next","previous song":"previous","pichla gana":"previous","stop music":"stop"}
+    if t in media and os_name()=="linux" and shutil.which("playerctl"):
+        subprocess.run(["playerctl",media[t]],check=False); return "Media: "+t
+    if t in ("mute","chup karo","unmute") and os_name()=="linux" and shutil.which("pactl"):
+        subprocess.run(["pactl","set-sink-mute","@DEFAULT_SINK@","toggle"],check=False); return "Mute toggled"
+    if "brightness up" in t or "brightness down" in t:
+        if shutil.which("brightnessctl"):
+            subprocess.run(["brightnessctl","set","+10%" if "up" in t else "10%-"],check=False); return "Brightness changed"
+        return "Brightness tool not available"
+    if t in ("system","ram","memory","disk","storage","laptop status"):
+        try:
+            mem = {}
+            for line in Path("/proc/meminfo").read_text().splitlines():
+                k,v = line.split(":"); mem[k]=int(v.split()[0])//1024
+            st = shutil.disk_usage(Path.home())
+            return f"RAM {mem.get('MemTotal',0)-mem.get('MemAvailable',0)}/{mem.get('MemTotal',0)} MB, disk free {st.free//2**30} GB"
+        except Exception: return "System info not available"
+    if t in ("date","aaj ki date","today"):
+        return datetime.now().strftime("Today is %A, %d %B %Y")
+    if t in ("scroll down","neeche scroll karo","scroll up","upar scroll karo"):
+        key = "Page_Down" if ("down" in t or "neeche" in t) else "Page_Up"
+        for cmd in (["xdotool","key",key],["wtype","-k",key]):
+            if shutil.which(cmd[0]):
+                subprocess.run(cmd,check=False); return "Scrolled"
+        return "Scroll needs xdotool/wtype (not installed) — use mouse/touchpad"
+    m = re.match(r"type (.+)", t)
+    if m:
+        for cmd in (["xdotool","type","--",m.group(1)],["wtype",m.group(1)]):
+            if shutil.which(cmd[0]):
+                subprocess.run(cmd,check=False); return "Typed"
+        return "Typing needs xdotool/wtype (not installed)"
+    if t in ("help","commands","madad"):
+        return ("Try: open youtube/code/spotify/whatsapp, youtube kholo, search <topic>, "
+                "open youtube and search bgmi, study mode, note <text>, pause/next song, "
+                "time/kitne baje, battery, system, volume up, screenshot lo, list files")
+    return _orig_handle(text)

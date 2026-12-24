@@ -9,7 +9,7 @@ import os, signal, subprocess, sys, threading
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from jeeves_desktop.actions import handle
+from jeeves_desktop.engine import run as engine_run, cancel as engine_cancel
 
 PID_FILE = Path.home() / ".cache/jeeves-desktop/island.pid"
 STATE_FILE = Path.home() / ".jeeves-state"
@@ -188,7 +188,7 @@ def main():
     def quit_island(*_):
         if listening["quitting"]: return
         listening["quitting"] = True
-        listening["on"] = False
+        listening["on"] = False; engine_cancel()
         if listening["proc"]:
             try: listening["proc"].terminate()
             except Exception: pass
@@ -218,7 +218,9 @@ def main():
         if not text: return
         show("thinking", f"Doing: {text}")
         def work():
-            reply = handle(text)
+            def on_step(i,n,step,reply):
+                show("thinking", f"Step {i}/{n}: {step}" + (f" → {reply}" if reply else ""))
+            reply = engine_run(text, on_step=on_step)
             GLib.idle_add(lambda: (entry.set_text(""), False)[1])
             show("reply", reply)
         threading.Thread(target=work, daemon=True).start()

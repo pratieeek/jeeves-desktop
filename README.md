@@ -27,6 +27,12 @@ python3 jeeves.py --self-test
 ## Safety (by design)
 Allow-list only. No arbitrary shell, no delete/format/shutdown/password/payment actions — blocked in code. Server binds 127.0.0.1 only. Voice is offline; no audio leaves the machine. Press Super+Space/Esc to stop instantly.
 
+## v1.0 — best of Jiwa + Freedive, original
+Multi-step plans ("open youtube and search bgmi then time"), workflows
+(study/news/coding/music mode), watch each step in the island, stop cancels,
+journal/history, notes, media controls, system status, more apps
+(code/spotify/whatsapp/gmail/maps). See ARCHITECTURE.md.
+
 ## Roadmap
 - [ ] Screen-aware AI planning (bring your own API key)
 - [ ] Click/type automation with per-action confirmation

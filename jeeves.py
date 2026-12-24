@@ -2,7 +2,7 @@
 """Jeeves Desktop — voice/text PC control, Linux + Windows, stdlib only."""
 import argparse, json
 from http.server import BaseHTTPRequestHandler, HTTPServer
-from jeeves_desktop.actions import handle
+from jeeves_desktop.engine import run as handle, history
 HTML='''<!doctype html><meta charset=utf-8><title>Jeeves Desktop</title>
 <style>body{font-family:system-ui;background:#0f172a;color:#fff;display:grid;place-items:center;height:100vh;margin:0}.c{text-align:center;width:min(680px,92vw)}button,input{font-size:20px;padding:14px 20px;border-radius:999px;border:0}input{width:70%}#out{font-size:22px;min-height:60px}</style>
 <div class=c><h1>🎙️ Jeeves Desktop</h1><p>Talk to your PC — Linux & Windows. Safe actions only.</p>
@@ -19,7 +19,10 @@ class H(BaseHTTPRequestHandler):
   n=int(self.headers.get('Content-Length',0))
   try: data=json.loads(self.rfile.read(n) or b'{}')
   except Exception: data={}
-  body=json.dumps({'reply':handle(str(data.get('text','')))}).encode()
+  steps=[]; reply=handle(str(data.get('text','')),on_step=lambda i,n,s,r: steps.append({'i':i,'n':n,'step':s,'reply':r})) if False else None
+  from jeeves_desktop.engine import run as _run
+  steps=[]; reply=_run(str(data.get('text','')),on_step=lambda i,n,s,r: steps.append([i,n,s,r]))
+  body=json.dumps({'reply':reply,'steps':steps,'history':history(10)}).encode()
   self.send_response(200);self.send_header('Content-Type','application/json');self.end_headers();self.wfile.write(body)
 def main():
  p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=8770);p.add_argument('--self-test',action='store_true');a=p.parse_args()
