@@ -4,6 +4,9 @@
 Inspired by OpenAI Skydive and open alternatives like [Jiwa](https://github.com/AryaBandhu/jiwa) (floating bar, Hinglish) and [Freedive](https://github.com/LarryWg/freedive) (watch each step, tap stop). All code here is original.
 
 ## Jeeves Island (Linux) — Super+Space
+![Jeeves Island Liquid Glass](screenshots/island-liquid-glass.png)
+
+**v0.3 Liquid Glass UI:** translucent gradient pill with specular edge + soft shadow, springy fade/expand entrance, fade-out exit, animated equaliser bars, glowing mic pulse, glass entry/buttons, gradient avatar.
 ```bash
 sh scripts/install-linux.sh     # installs app + offline voice + Super+Space
 ```
